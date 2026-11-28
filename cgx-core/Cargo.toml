@@ -13,8 +13,6 @@ version                = "0.2.0"
 
 [package.metadata.cargo-machete]
 ignored = [
-  # This is used in a `#[serde(with = "...")]` attribute, cargo-machete seems unable to detect this
-  "humantime-serde",
   # These are declared only for the musl target to turn on static-vendoring features (via Cargo
   # feature unification) on the openssl-sys/libcurl that gix's curl transport pulls in. They are
   # never used directly from our code, so cargo-machete can't see why they're here.
@@ -28,16 +26,14 @@ build-context   = { workspace = true }
 bytes           = { workspace = true }
 bzip2           = { workspace = true }
 cargo_metadata  = { workspace = true }
-chrono          = { workspace = true }
 clap            = { workspace = true }
 etcetera        = { workspace = true }
 figment         = { workspace = true }
 flate2          = { workspace = true }
 gix             = { workspace = true }
 home            = { workspace = true }
-humantime       = { workspace = true }
-humantime-serde = { workspace = true }
 ignore          = { workspace = true }
+jiff            = { workspace = true, features = ["std", "serde"] }
 leon            = { workspace = true }
 reqwest         = { workspace = true }
 semver          = { workspace = true }

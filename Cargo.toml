@@ -22,7 +22,6 @@ bzip2              = "0.6.1"
 cargo_metadata     = "0.20.0"
 cgx                = { version = "0.2.0", path = "cgx" }
 cgx-core           = { version = "0.2.0", path = "cgx-core" }
-chrono             = { version = "0.4.44", features = ["serde"] }
 clap               = { version = "4.6.1", features = ["derive", "env", "string", "unicode"] }
 ctrlc              = "3.5"
 curl               = "0.4"
@@ -32,10 +31,9 @@ flate2             = "1.1.9"
 gix                = { version = "0.87", features = ["blocking-http-transport-curl-openssl", "max-performance-safe", "worktree-mutation"] }
 home               = "0.5.11"
 httpmock           = "0.8.2"
-humantime          = "2.1"
-humantime-serde    = "1.1.1"
 ignore             = "0.4.25"
 insta              = { version = "1.47.2", features = ["filters"] }
+jiff               = { version = "1.0.3", default-features = false }
 leon               = "3.0.2"
 openssl-sys        = "0.9"
 predicates         = "3.1.3"

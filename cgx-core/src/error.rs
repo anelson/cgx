@@ -359,7 +359,7 @@ pub enum Error {
     #[snafu(display("Invalid HTTP timeout duration '{value}': {source}"))]
     InvalidHttpTimeout {
         value: String,
-        source: humantime::DurationError,
+        source: serde::de::value::Error,
     },
 }
 

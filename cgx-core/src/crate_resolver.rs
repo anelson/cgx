@@ -971,7 +971,7 @@ mod tests {
                 "futures",
                 "async-trait",
                 "rand",
-                "chrono",
+                "jiff",
                 "log",
             ];
 
