@@ -58,9 +58,6 @@ ignore = [
   "RUSTSEC-2026-0398",
   # zip uses stream::read::Decoder, which is unaffected; the leak requires stream::write::Decoder.
   "RUSTSEC-2026-0403",
-  # We'll replace humantime and chrono with jiff in a separate PR before the next release.
-  "RUSTSEC-2026-0542",
-  "RUSTSEC-2026-0543",
 ]
 version = 2
 yanked = "warn"

@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use jiff::Timestamp;
 // Re-export the CycloneDx type so callers don't depend on third-party crate
 pub(crate) use serde_cyclonedx::cyclonedx::v_1_4::CycloneDx;
 use serde_cyclonedx::cyclonedx::v_1_4::{
@@ -440,7 +441,7 @@ fn build_metadata(main_component: &Component) -> Result<Metadata> {
     MetadataBuilder::default()
         .tools(vec![tool])
         .component(main_component.clone())
-        .timestamp(chrono::Utc::now().to_rfc3339())
+        .timestamp(Timestamp::now().to_string())
         .build()
         .map_err(|e| {
             crate::error::SbomBuilderSnafu {

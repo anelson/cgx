@@ -11,9 +11,13 @@ use figment::{
     providers::{Format, Serialized, Toml},
     value::magic::RelativePathBuf,
 };
+use jiff::fmt::serde::unsigned_duration::friendly::compact as duration;
 use serde::{
     Deserialize, Serialize,
-    de::{self, MapAccess, Visitor, value::MapAccessDeserializer},
+    de::{
+        self, MapAccess, Visitor,
+        value::{MapAccessDeserializer, StrDeserializer},
+    },
 };
 use snafu::ResultExt;
 use strum::{Display, EnumIter, EnumString, IntoStaticStr, VariantNames};
@@ -133,18 +137,18 @@ pub struct HttpConfig {
     /// For git operations over HTTP/S this value is also used as both:
     /// - connection timeout
     /// - stalled-transfer timeout threshold
-    #[serde(with = "humantime_serde")]
+    #[serde(with = "duration::required")]
     pub timeout: Duration,
 
     /// Maximum number of retries for transient HTTP failures (429, 5xx, connection errors).
     pub retries: usize,
 
     /// Base delay for exponential backoff between retries.
-    #[serde(with = "humantime_serde")]
+    #[serde(with = "duration::required")]
     pub backoff_base: Duration,
 
     /// Maximum delay between retries (caps exponential growth).
-    #[serde(with = "humantime_serde")]
+    #[serde(with = "duration::required")]
     pub backoff_max: Duration,
 
     /// HTTP or SOCKS5 proxy URL for all HTTP requests.
@@ -168,18 +172,18 @@ impl Default for HttpConfig {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct HttpConfigFile {
-    #[serde(default, with = "humantime_serde::option")]
+    #[serde(default, with = "duration::optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timeout: Option<Duration>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retries: Option<usize>,
 
-    #[serde(default, with = "humantime_serde::option")]
+    #[serde(default, with = "duration::optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backoff_base: Option<Duration>,
 
-    #[serde(default, with = "humantime_serde::option")]
+    #[serde(default, with = "duration::optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backoff_max: Option<Duration>,
 
@@ -339,7 +343,7 @@ pub struct ConfigFile {
     pub offline: Option<bool>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(with = "humantime_serde")]
+    #[serde(with = "duration::optional")]
     pub resolve_cache_timeout: Option<Duration>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1047,8 +1051,10 @@ impl Config {
 
         // timeout: CLI > config > CARGO_HTTP_TIMEOUT > default
         let timeout = if let Some(timeout_str) = cli_timeout {
-            humantime::parse_duration(timeout_str).context(crate::error::InvalidHttpTimeoutSnafu {
-                value: timeout_str.clone(),
+            duration::required::deserialize(StrDeserializer::new(timeout_str)).with_context(|_| {
+                crate::error::InvalidHttpTimeoutSnafu {
+                    value: timeout_str.clone(),
+                }
             })?
         } else if let Some(config_timeout) = config_file.timeout {
             config_timeout

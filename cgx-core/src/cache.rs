@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use snafu::ResultExt;
@@ -31,7 +31,7 @@ use crate::{
 struct CacheEntry<T> {
     #[serde(flatten)]
     value: T,
-    cached_at: DateTime<Utc>,
+    cached_at: Timestamp,
 }
 
 impl<T> CacheEntry<T> {
@@ -39,16 +39,13 @@ impl<T> CacheEntry<T> {
     fn new(value: T) -> Self {
         Self {
             value,
-            cached_at: Utc::now(),
+            cached_at: Timestamp::now(),
         }
     }
 
     /// Get the age of this cache entry as a [`Duration`].
     fn age(&self) -> Duration {
-        Utc::now()
-            .signed_duration_since(self.cached_at)
-            .to_std()
-            .unwrap_or(Duration::ZERO)
+        Duration::try_from(Timestamp::now().duration_since(self.cached_at)).unwrap_or(Duration::ZERO)
     }
 
     /// Consume this cache entry and get at the inner value.
@@ -638,10 +635,9 @@ impl Cache {
             })?;
         }
 
-        let cached_at = Utc::now() - chrono::Duration::from_std(age).unwrap();
         let entry = CacheEntry {
             value: resolved.clone(),
-            cached_at,
+            cached_at: Timestamp::now() - age,
         };
 
         let json = serde_json::to_string_pretty(&entry).context(error::JsonSnafu)?;
@@ -909,13 +905,11 @@ mod tests {
     /// out you vibe-coded some change and your clanker blithely updated these tests to ignore the
     /// break!
     mod compat {
-        use chrono::{DateTime, Utc};
-
         use super::*;
         use crate::config::BinaryProvider;
 
         /// A fixed timestamp so serialized output is deterministic.
-        fn fixed_cached_at() -> DateTime<Utc> {
+        fn fixed_cached_at() -> Timestamp {
             "2024-01-15T12:30:00Z".parse().unwrap()
         }
 
