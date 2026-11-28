@@ -30,17 +30,26 @@ ignore = [
   # time is pulled in by vergen-gix (build dep) and zip. cgx never parses user-provided
   # RFC 2822 date strings, so this vulnerability is not exploitable in practice.
   "RUSTSEC-2026-0009",
-  # zip < 9.0.0 `ZipArchive::extract` keeps SUID/SGID bits, creates symlinks to targets outside the destination
-  # directory, and applies permissions through symlinks. Fix requires Rust 1.88 (which exceeds our MSRV).
-  # cgx extracts only archives of prebuilt binaries that it downloads in order to run them, so whoever controls an
-  # archive's contents can already run arbitrary code as the user.
+  # The zip fixes below require Rust 1.88. Our MSRV is 1.85.1.
+  # cgx extracts ZIP archives for their prebuilt binaries. Anyone who controls the archive can supply
+  # a binary that runs as the user. Symlinks can still cause writes outside the destination during
+  # extraction, even when --no-exec, --prefetch, or --prefetch-all skips execution.
+  # Before 9.0.0, ZipArchive::extract preserves SUID/SGID bits, creates symlinks to targets outside
+  # the destination, and applies permissions through symlinks.
   "RUSTSEC-2026-0367",
   "RUSTSEC-2026-0368",
   "RUSTSEC-2026-0369",
-  # zip < 9.0.0 `ZipArchive::extract` can abort on a symlink's declared size.
-  # Fix requires Rust 1.88 (which exceeds our MSRV). cgx only extracts prebuilt binaries it then executes, so archive
-  # publishers are already trusted to run arbitrary code as the user.
+  # Before 9.0.0, ZipArchive::extract can abort on a symlink's declared size.
   "RUSTSEC-2026-0429",
+  # The AES authentication bug affects reads with a password. cgx extracts archives without a password.
+  "RUSTSEC-2026-0545",
+  # Before 9.0.0, ZipArchive::extract can write outside the destination through a symlink.
+  "RUSTSEC-2026-0546",
+  # The affected decoders require the legacy-zip feature. cgx builds zip with that feature disabled.
+  "RUSTSEC-2026-0547",
+  # cgx uses ZipArchive, which reads filenames from the central directory. The advisory covers
+  # streaming extraction from local headers. zip 9.0.5 adds an optional check for mismatched headers.
+  "RUSTSEC-2026-0548",
   # zip 7.2.0 requires zstd 0.13 / zstd-safe 7; upgrading zip requires Rust 1.88.
   # The direct zstd dependency requires 0.14.3, which includes the patched zstd-safe 8.2.0.
   # zip creates a fresh read decoder for each entry and never reuses contexts via `with_context`.
@@ -49,6 +58,9 @@ ignore = [
   "RUSTSEC-2026-0398",
   # zip uses stream::read::Decoder, which is unaffected; the leak requires stream::write::Decoder.
   "RUSTSEC-2026-0403",
+  # We'll replace humantime and chrono with jiff in a separate PR before the next release.
+  "RUSTSEC-2026-0542",
+  "RUSTSEC-2026-0543",
 ]
 version = 2
 yanked = "warn"
