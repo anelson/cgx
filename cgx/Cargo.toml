@@ -14,7 +14,7 @@ version                = "0.2.0"
 [package.metadata.cargo-machete]
 ignored = [
   # Used only in build.rs, which cargo-machete does not scan
-  "vergen-gix",
+  "jiff",
 ]
 
 [badges]
@@ -46,7 +46,7 @@ tracing            = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [build-dependencies]
-vergen-gix = { workspace = true }
+jiff = { workspace = true }
 
 [dev-dependencies]
 assert_cmd      = { workspace = true }

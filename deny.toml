@@ -21,15 +21,6 @@ feature-depth = 1
 db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
 ignore = [
-  # gix-date < 0.12.0 advisory. Runtime copy fixed by gix 0.77 bump.
-  # Remaining instance is in vergen-gix 1.0.9 build dep (gix 0.71 -> gix-date 0.9.4).
-  # Can't upgrade vergen-gix past 1.0.9 without Rust 1.88 (we're on 1.85.1).
-  # Build-dep only, never processes untrusted data at runtime.
-  "RUSTSEC-2025-0140",
-  # time < 0.3.47 RFC 2822 parsing stack exhaustion. Fix requires Rust 1.88 (we're on 1.85.1).
-  # time is pulled in by vergen-gix (build dep) and zip. cgx never parses user-provided
-  # RFC 2822 date strings, so this vulnerability is not exploitable in practice.
-  "RUSTSEC-2026-0009",
   # The zip fixes below require Rust 1.88. Our MSRV is 1.85.1.
   # cgx extracts ZIP archives for their prebuilt binaries. Anyone who controls the archive can supply
   # a binary that runs as the user. Symlinks can still cause writes outside the destination during
@@ -50,14 +41,6 @@ ignore = [
   # cgx uses ZipArchive, which reads filenames from the central directory. The advisory covers
   # streaming extraction from local headers. zip 9.0.5 adds an optional check for mismatched headers.
   "RUSTSEC-2026-0548",
-  # zip 7.2.0 requires zstd 0.13 / zstd-safe 7; upgrading zip requires Rust 1.88.
-  # The direct zstd dependency requires 0.14.3, which includes the patched zstd-safe 8.2.0.
-  # zip creates a fresh read decoder for each entry and never reuses contexts via `with_context`.
-  "RUSTSEC-2026-0391",
-  # The affected seekable API is feature-gated and not enabled in zip's zstd-safe dependency.
-  "RUSTSEC-2026-0398",
-  # zip uses stream::read::Decoder, which is unaffected; the leak requires stream::write::Decoder.
-  "RUSTSEC-2026-0403",
 ]
 version = 2
 yanked = "warn"
@@ -90,39 +73,50 @@ external-default-features = "allow"
 highlight = "all"
 multiple-versions = "warn"
 skip = [
-  # figment 0.10.19 (latest) depends on toml 0.8; project uses 0.9.
-  # No newer figment version exists. Unavoidable until upstream upgrades.
+  # figment 0.10 and cargo-util-schemas 0.2 require toml 0.8. cgx-core uses toml 1.x.
   { name = "toml", version = "0.8" },
   { name = "serde_spanned", version = "0.6" },
   { name = "toml_datetime", version = "0.6" },
-  # system-configuration (via hyper-util) uses core-foundation 0.9;
+  # toml 0.8 uses winnow 0.7 through toml_edit. toml 1.x uses winnow 1.x.
+  { name = "winnow", version = "0.7" },
+  # hyper-util requires system-configuration 0.7, which uses core-foundation 0.9;
   # rustls-platform-verifier and security-framework use 0.10. macOS only.
   { name = "core-foundation", version = "0.9" },
-  # curl 0.4.49 still depends on openssl-probe 0.1.x for Unix `ssl` support,
-  # while reqwest's rustls verifier path pulls openssl-probe 0.2.x via
-  # rustls-native-certs. Unavoidable until upstreams converge or we change
-  # reqwest's TLS backend.
+  # curl 0.4.51 uses openssl-probe 0.1 on Unix. rustls-native-certs uses 0.2.
   { name = "openssl-probe", version = "0.1.6" },
-  # leon/miette still use unicode-width 0.1, while clap and test-only httpmock
-  # use unicode-width 0.2. No current update on Rust 1.85.1 converges these.
-  { name = "unicode-width", version = "0.1.14" },
   # zip 7.x always enables lzma-rust2's `xz` feature, which uses sha2 0.10;
   # cgx-core uses sha2 0.11. Only zip 8+ accepts an lzma-rust2 on sha2 0.11,
   # and zip 8+ requires Rust 1.88.
   { name = "sha2", version = "0.10" },
-  # reqwest 0.13.5 uses base64 0.23, while gix-transport, headers and test-only
-  # httpmock still use base64 0.22 in their latest releases.
+  # sha2 0.10 uses digest 0.10 and cpufeatures 0.2. sha2 0.11 uses digest 0.11 and cpufeatures 0.3.
+  # The two digest versions also require different versions of block-buffer and crypto-common.
+  { name = "digest", version = "0.10" },
+  { name = "cpufeatures", version = "0.2" },
+  { name = "block-buffer", version = "0.10" },
+  { name = "crypto-common", version = "0.1" },
+  # reqwest 0.13.5 uses base64 0.23. gix-transport 0.59, headers 0.4 and httpmock 0.8 require 0.22.
   { name = "base64", version = "0.22" },
-  # zip 7.2.0 requires zstd 0.13 / zstd-safe 7, while cgx-core uses patched zstd 0.14 / zstd-safe 8.
-  # Updating zip requires Rust 1.88 (we're on 1.85.1).
+  # zip 7.2 and 7.3 require zstd 0.13 / zstd-safe 7. cgx-core uses zstd 0.14 / zstd-safe 8.
   { name = "zstd", version = "0.13" },
   { name = "zstd-safe", version = "7" },
-]
-skip-tree = [
-  # vergen-gix (build dep) uses older gix 0.71
-  # Can't upgrade vergen-gix to 2.x (requires Rust 1.88, we're on 1.85)
-  # Can't use [patch] to force version (patch requires different source)
-  { name = "gix", version = "0.71" },
+  # gix-date 0.16 requires jiff 0.2. cgx uses jiff 1.x. Each requires its own version of jiff-core.
+  # gix 0.88 and gix-date 0.17 require Rust 1.88.
+  { name = "jiff", version = "0.2" },
+  { name = "jiff-core", version = "0.1" },
+  # dashmap 6 requires hashbrown 0.14, gix-status 0.34 requires 0.16 and gix-index 0.55 requires 0.17.
+  { name = "hashbrown", version = "0.14" },
+  { name = "hashbrown", version = "0.16" },
+  # serde-cyclonedx 0.10 requires thiserror 1. cargo_metadata 0.20 requires thiserror 2.
+  # Each version uses the matching thiserror-impl derive macro.
+  { name = "thiserror", version = "1" },
+  { name = "thiserror-impl", version = "1" },
+  # serde-cyclonedx builds with schemafy_lib 0.6, which requires syn 1, and also requires syn 2 itself.
+  # clap_derive 4.6.9 requires syn 3.
+  { name = "syn", version = "1" },
+  { name = "syn", version = "2" },
+  # etcetera 0.10 and home 0.5.11 require windows-sys 0.59. gix-sec 0.14 requires 0.61.
+  # etcetera 0.11 requires Rust 1.87 and home 0.5.12 requires Rust 1.88.
+  { name = "windows-sys", version = "0.59" },
 ]
 wildcards = "allow"
 workspace-default-features = "allow"
