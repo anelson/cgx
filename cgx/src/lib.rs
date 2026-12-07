@@ -61,7 +61,7 @@ pub fn cgx_main() -> Result<()> {
 /// Build the version string shown by `-V`/`--version`.
 ///
 /// clap prepends the command name (`cgx`), so this returns just the version, including the git sha
-/// and commit date when they were available at build time (via `vergen`).
+/// and commit date when they were available at build time.
 fn cgx_version_string() -> String {
     let version = env!("CARGO_PKG_VERSION");
     match (

@@ -18,7 +18,7 @@ fn test_help_output() {
         .stderr(predicates::str::is_empty());
 }
 
-/// Sanity-check that the vergen logic to include git sha/date in version output is working, by
+/// Sanity-check that the logic to include git sha/date in version output is working, by
 /// matching on a regex.
 ///
 /// Expects an output something like:
